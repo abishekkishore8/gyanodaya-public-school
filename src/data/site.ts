@@ -5,9 +5,9 @@
  *
  * `NEXT_PUBLIC_SITE_URL` is set in `wrangler.jsonc` (read by the server at
  * runtime). Browser code only sees it if it is set at build time, so the
- * fallback is the production address too; change both for a custom domain.
+ * fallback is the production address too; change both if the domain changes.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gyanodaya-public-school.gpsbgr2005.workers.dev").replace(
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gpsbagodar.in").replace(
   /\/+$/,
   "",
 );
