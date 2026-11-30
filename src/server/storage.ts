@@ -27,8 +27,25 @@ function sanitizeFileName(name: string): string {
   return (name || "file").replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 120);
 }
 
+/** Content types for the CV formats the school accepts, keyed by extension. */
+const CV_CONTENT_TYPES: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+/**
+ * Types the local upload route may serve inline. Anything else is sent as a
+ * download, so an uploaded HTML or SVG file cannot run on the site's origin.
+ */
+const INLINE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "application/pdf"]);
+
 /** Uploads any file under `prefix` and returns its public URL and object key. */
-async function putObject(file: File, prefix: string): Promise<UploadedImageResponse> {
+async function putObject(
+  file: File,
+  prefix: string,
+  contentType = file.type || "application/octet-stream",
+): Promise<UploadedImageResponse> {
   const bucket = await getUploadsBucket();
   if (!bucket) {
     throw new Error("The R2 binding `UPLOADS` is not configured on the server.");
@@ -45,7 +62,7 @@ async function putObject(file: File, prefix: string): Promise<UploadedImageRespo
 
   await bucket.put(key, await file.arrayBuffer(), {
     httpMetadata: {
-      contentType: file.type || "application/octet-stream",
+      contentType,
       // Uploaded assets are immutable: the key changes whenever the file does.
       cacheControl: "public, max-age=31536000, immutable",
     },
@@ -64,9 +81,53 @@ export function uploadDocument(file: File): Promise<UploadedImageResponse> {
   return putObject(file, DOCUMENT_PREFIX);
 }
 
-/** Stores a candidate's CV in R2. */
+/** True when `name` ends in one of the CV formats the school accepts. */
+export function isAllowedCvFileName(name: string): boolean {
+  return cvContentType(name) !== undefined;
+}
+
+function cvContentType(name: string): string | undefined {
+  const extension = Object.keys(CV_CONTENT_TYPES).find((ext) => name.toLowerCase().endsWith(ext));
+  return extension ? CV_CONTENT_TYPES[extension] : undefined;
+}
+
+/**
+ * Stores a candidate's CV in R2. The upload is public, so the stored type comes
+ * from the extension rather than from what the browser claimed.
+ */
 export function uploadCv(file: File): Promise<UploadedImageResponse> {
-  return putObject(file, CV_PREFIX);
+  return putObject(file, CV_PREFIX, cvContentType(file.name) || "application/octet-stream");
+}
+
+/** True when uploads are served by the app itself (`R2_PUBLIC_BASE_URL` is a path, as in `.dev.vars`). */
+export async function servesUploadsLocally(): Promise<boolean> {
+  return (await getUploadsBaseUrl())?.startsWith("/") ?? false;
+}
+
+/** True for objects that hold personal data and so need an administrator to read them. */
+export function isPrivateObjectKey(key: string): boolean {
+  return key.startsWith(`${CV_PREFIX}/`);
+}
+
+/**
+ * Reads an object for the local upload route, as a ready-to-send response, or
+ * `null` when there is no such object.
+ */
+export async function readLocalObject(key: string): Promise<Response | null> {
+  const bucket = await getUploadsBucket();
+  const object = await bucket?.get(key);
+  if (!object) return null;
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("ETag", object.httpEtag);
+  headers.set("Cache-Control", "no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  if (!INLINE_TYPES.has(headers.get("Content-Type") ?? "")) {
+    headers.set("Content-Disposition", `attachment; filename="${key.split("/").pop()}"`);
+  }
+
+  return new Response(object.body as ReadableStream, { headers });
 }
 
 /** Removes an object, ignoring the case where it is already gone. */

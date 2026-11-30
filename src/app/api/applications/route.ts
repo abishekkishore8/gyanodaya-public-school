@@ -4,7 +4,7 @@ import { createApplication, listApplications } from "@/server/applications";
 import { checkRateLimit, clientIdentifier, tooManyRequests } from "@/server/rate-limit";
 import { errorResponse } from "@/server/responses";
 import { requireAdmin } from "@/server/session";
-import { uploadCv } from "@/server/storage";
+import { isAllowedCvFileName, uploadCv } from "@/server/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +17,6 @@ const ALLOWED_CV_TYPES = new Set([
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
-
-const ALLOWED_CV_EXTENSIONS = [".pdf", ".doc", ".docx"];
 
 /** Lists every application. Admin only. */
 export async function GET() {
@@ -67,11 +65,11 @@ export async function POST(request: Request) {
 
     const cv = form.get("cv");
     if (cv instanceof File && cv.size > 0) {
-      const hasAllowedExtension = ALLOWED_CV_EXTENSIONS.some((extension) =>
-        cv.name.toLowerCase().endsWith(extension),
-      );
+      // The extension must match; some browsers send Word files with no type, so
+      // an empty or generic type is tolerated but any other type is not.
+      const hasAllowedType = !cv.type || cv.type === "application/octet-stream" || ALLOWED_CV_TYPES.has(cv.type);
 
-      if (!ALLOWED_CV_TYPES.has(cv.type) && !hasAllowedExtension) {
+      if (!isAllowedCvFileName(cv.name) || !hasAllowedType) {
         return NextResponse.json({ message: "Attach your CV as a PDF or Word document." }, { status: 415 });
       }
 

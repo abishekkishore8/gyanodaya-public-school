@@ -176,8 +176,9 @@ function keyFromUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
 
   try {
-    // Public URLs look like `https://<host>/applications/<file>`.
-    const path = new URL(url).pathname.replace(/^\//, "");
+    // Public URLs look like `https://<host>/applications/<file>`, or locally
+    // `/r2-local/applications/<file>`.
+    const path = new URL(url, "http://localhost").pathname.replace(/^\/(r2-local\/)?/, "");
     return path.startsWith("applications/") ? path : undefined;
   } catch {
     return undefined;
