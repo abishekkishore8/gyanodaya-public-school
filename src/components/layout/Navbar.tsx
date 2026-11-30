@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import SchoolLogo from "@/components/common/SchoolLogo";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { useToast } from "@/context/ToastContext";
+import { telHref, whatsappHref, whatsappNumber } from "@/data/contact";
 import { useUi } from "@/context/UiContext";
 import { MAIN_NAV, MAIN_NAV_SECTION_IDS, type NavItem } from "@/data/navigation";
 import { SCHOOL_TAGLINE, SCHOOL_TAGLINE_LETTERS, SCHOOL_WORDMARK, SCHOOL_WORDMARK_LETTERS } from "@/data/site";
@@ -23,7 +24,7 @@ interface NavbarProps {
  * in globals.css) the inline links collapse into a slide-in drawer.
  */
 export default function Navbar({ scrolled }: NavbarProps) {
-  const { parentsLoginUrl } = useSiteContent();
+  const { parentsLoginUrl, contact } = useSiteContent();
   const { showToast } = useToast();
   const {
     mobileMenuOpen,
@@ -337,13 +338,13 @@ export default function Navbar({ scrolled }: NavbarProps) {
             <div className="pt-3 mt-auto border-t border-[#dbe7df] flex flex-col gap-2 bg-[linear-gradient(180deg,rgba(244,248,244,0)_0%,rgba(244,248,244,0.92)_18%,rgba(244,248,244,1)_100%)]">
               <div className="grid grid-cols-2 gap-2">
                 <a
-                  href="tel:+919431377488"
+                  href={telHref(contact.phone)}
                   className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-white text-gray-800 text-[10.5px] min-[380px]:text-[11px] font-semibold hover:bg-gray-50 active:scale-95 border border-[#dbe7df] shadow-sm"
                 >
                   <span>📞 Call Us</span>
                 </a>
                 <a
-                  href="https://wa.me/919431377488"
+                  href={whatsappHref(whatsappNumber(contact))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 text-[10.5px] min-[380px]:text-[11px] font-semibold hover:bg-emerald-100 active:scale-95 border border-emerald-100 shadow-sm"

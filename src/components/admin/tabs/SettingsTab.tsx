@@ -130,27 +130,53 @@ export default function SettingsTab() {
       <Card>
         <CardHeader
           title="Contact details"
-          description="Used by the top bar, the footer and the contact page."
+          description="The school's mobile number and email everywhere on the public site: top bar, menu, footer, mobile call bar, contact page, admission helpline, mandatory disclosure and search results."
         />
         <CardBody className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Field label="Phone" className="sm:flex-1" required>
+            <Field label="Mobile / phone" className="sm:flex-1" required hint="Used for every “Call” button.">
               <Input
+                type="tel"
                 value={contactDraft.phone}
                 onChange={(e) => setContactDraft({ ...contactDraft, phone: e.target.value })}
+                placeholder="+91 94313 77488"
               />
             </Field>
             <Field label="Alternate phone" className="sm:flex-1">
               <Input
+                type="tel"
                 value={contactDraft.altPhone}
                 onChange={(e) => setContactDraft({ ...contactDraft, altPhone: e.target.value })}
               />
             </Field>
+            <Field label="WhatsApp number" className="sm:flex-1" hint="Leave blank to use the mobile number.">
+              <Input
+                type="tel"
+                value={contactDraft.whatsapp}
+                onChange={(e) => setContactDraft({ ...contactDraft, whatsapp: e.target.value })}
+                placeholder={contactDraft.phone}
+              />
+            </Field>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Field label="Email" className="sm:flex-1" required>
               <Input
                 type="email"
                 value={contactDraft.email}
                 onChange={(e) => setContactDraft({ ...contactDraft, email: e.target.value })}
+              />
+            </Field>
+            <Field
+              label="Admissions email"
+              className="sm:flex-1"
+              hint="Shown on the admission helpline. Leave blank to use the main email."
+            >
+              <Input
+                type="email"
+                value={contactDraft.admissionsEmail}
+                onChange={(e) => setContactDraft({ ...contactDraft, admissionsEmail: e.target.value })}
+                placeholder={contactDraft.email}
               />
             </Field>
           </div>

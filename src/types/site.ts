@@ -226,7 +226,11 @@ export interface HomeContent {
 export interface ContactContent {
   phone: string;
   altPhone: string;
+  /** WhatsApp number. Blank means the main `phone` is used. */
+  whatsapp: string;
   email: string;
+  /** Email shown on the admission helpline. Blank means the main `email` is used. */
+  admissionsEmail: string;
   address: string;
   officeHours: string;
   /** Google Maps embed URL for the contact page. */

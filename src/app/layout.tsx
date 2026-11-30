@@ -66,38 +66,9 @@ export const viewport: Viewport = {
   themeColor: "#14452f",
 };
 
-/** Search-engine structured data describing the school. */
-const schoolJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "EducationalOrganization",
-  name: "Gyanodaya Public School",
-  alternateName: "GPS Bagodar",
-  url: SITE_URL,
-  logo: LOGO_URL,
-  description: "Premier CBSE co-educational institution in Bagodar, Giridih, Jharkhand.",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "Main Road, Bagodar",
-    addressLocality: "Bagodar",
-    addressRegion: "Jharkhand",
-    postalCode: "825322",
-    addressCountry: "IN",
-  },
-  telephone: "+91-94313-77488",
-  email: "info@gpsbagodar.edu.in",
-  sameAs: ["https://www.facebook.com/GPSBagodar/"],
-};
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${playfairDisplay.variable}`}>
-      <head>
-        <script
-          type="application/ld+json"
-          // Static, author-controlled data — not user input.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schoolJsonLd) }}
-        />
-      </head>
       <body>{children}</body>
     </html>
   );

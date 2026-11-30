@@ -1,16 +1,17 @@
 import { useSiteContent } from "@/context/SiteContentContext";
+import { telHref, whatsappHref, whatsappNumber } from "@/data/contact";
 import { useUi } from "@/context/UiContext";
 import { GOLD } from "@/lib/theme";
 
 /** Sticky call / WhatsApp / apply bar shown on small screens. */
 export default function MobileQuickBar() {
-  const { parentsLoginUrl } = useSiteContent();
+  const { parentsLoginUrl, contact } = useSiteContent();
   const { setAdmissionModalOpen } = useUi();
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0e3322]/98 backdrop-blur-md border-t border-[#1f5f40] px-2 py-1.5 flex items-center justify-around shadow-2xl">
       <a
-        href="tel:+919431377488"
+        href={telHref(contact.phone)}
         className="flex flex-col items-center justify-center gap-0.5 text-gray-200 hover:text-[#dfb455] py-1 px-2 rounded-lg active:scale-95 transition-transform"
       >
         <svg className="w-4 h-4 text-[#dfb455]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -20,7 +21,7 @@ export default function MobileQuickBar() {
       </a>
 
       <a
-        href="https://wa.me/919431377488"
+        href={whatsappHref(whatsappNumber(contact))}
         target="_blank"
         rel="noopener noreferrer"
         className="flex flex-col items-center justify-center gap-0.5 text-gray-200 hover:text-emerald-400 py-1 px-2 rounded-lg active:scale-95 transition-transform"

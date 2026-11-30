@@ -2,6 +2,7 @@
 
 import BackToTop from "@/components/common/BackToTop";
 import MobileQuickBar from "@/components/common/MobileQuickBar";
+import SchoolJsonLd from "@/components/common/SchoolJsonLd";
 import Toast from "@/components/common/Toast";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
@@ -234,6 +235,7 @@ function SiteBody({ page, slug, stage }: { page: SitePage; slug?: string; stage?
     // `overflow-x-clip` rather than `-hidden`: see globals.css — `hidden` here breaks the sticky header.
     <div className="min-h-screen bg-white text-gray-800 font-sans antialiased selection:bg-[#c59a3f] selection:text-white pb-16 md:pb-0 overflow-x-clip w-full max-w-full">
       <Toast />
+      <SchoolJsonLd />
 
       <TopBar />
       <NewsTicker />

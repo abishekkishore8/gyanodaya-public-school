@@ -3,12 +3,11 @@ import type { ReactNode } from "react";
 
 import SchoolLogo from "@/components/common/SchoolLogo";
 import { useSiteContent } from "@/context/SiteContentContext";
-import { telHref } from "@/data/contact";
+import { telHref, whatsappHref, whatsappNumber } from "@/data/contact";
 import { FOOTER_ADMISSION_LINKS, FOOTER_QUICK_LINKS } from "@/data/navigation";
 import { SCHOOL_TAGLINE, SCHOOL_TAGLINE_LETTERS, SCHOOL_WORDMARK, SCHOOL_WORDMARK_LETTERS } from "@/data/site";
 
 const FACEBOOK_URL = "https://www.facebook.com/GPSBagodar/";
-const WHATSAPP_URL = "https://wa.me/919431377488";
 
 /** Column heading with a short gold rule under it. */
 function ColumnHeading({ children }: { children: ReactNode }) {
@@ -96,7 +95,7 @@ export default function Footer() {
                 </svg>
               </a>
               <a
-                href={WHATSAPP_URL}
+                href={whatsappHref(whatsappNumber(contact))}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Message the school on WhatsApp"

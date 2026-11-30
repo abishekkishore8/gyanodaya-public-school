@@ -128,6 +128,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     noticeCategories,
     recruitmentPositions,
     imageAssets,
+    contact: currentContact,
+    disclosure: currentDisclosure,
     saveContent,
   } = useSiteContent();
 
@@ -465,15 +467,46 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   );
 
   const saveContact = useCallback(
-    async (contact: ContactContent) =>
-      saveContent(
-        { contact },
+    async (contact: ContactContent) => {
+      const next: ContactContent = {
+        ...contact,
+        phone: contact.phone.trim(),
+        altPhone: contact.altPhone.trim(),
+        whatsapp: contact.whatsapp.trim(),
+        email: contact.email.trim(),
+        admissionsEmail: contact.admissionsEmail.trim(),
+      };
+
+      if (!next.phone || !next.email) {
+        showToast("⚠️ Phone and email are required.");
+        return false;
+      }
+
+      // The mandatory disclosure repeats the school phone and email. Wherever it
+      // still shows the old value, carry the change across so one edit updates
+      // the whole site; values the admin set to something else are left alone.
+      const swap = (value: string) => {
+        const trimmed = value.trim();
+        if (trimmed && trimmed === currentContact.phone.trim()) return next.phone;
+        if (trimmed && trimmed === currentContact.email.trim()) return next.email;
+        return value;
+      };
+      const disclosure: DisclosureContent = {
+        ...currentDisclosure,
+        general: currentDisclosure.general.map((row) => ({ ...row, value: swap(row.value) })),
+        contactEmail: swap(currentDisclosure.contactEmail),
+        contactPhone: swap(currentDisclosure.contactPhone),
+      };
+
+      return saveContent(
+        { contact: next, disclosure },
         {
-          success: "☎️ Contact details updated.",
+          success: "☎️ Contact details updated across the site.",
           failure: "⚠️ Contact details could not be updated in gps_school_website.",
         },
-      ),
-    [saveContent],
+      );
+    },
+    [saveContent, showToast, currentContact, currentDisclosure],
   );
 
   const saveAbout = useCallback(

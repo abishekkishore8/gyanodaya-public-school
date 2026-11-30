@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { useSiteContent } from "@/context/SiteContentContext";
+import { admissionsEmail, telHref, whatsappHref, whatsappNumber } from "@/data/contact";
 import { useHashTab } from "@/hooks/useHashTab";
 import { GOLD } from "@/lib/theme";
 
@@ -22,6 +24,7 @@ const FORM_TAB_IDS: readonly OnlineFormTab[] = FORM_TABS.map((tab) => tab.id);
 
 /** Tabbed portal hosting the four public online forms alongside contact details. */
 export default function OnlineForms() {
+  const { contact } = useSiteContent();
   const [activeFormTab, setActiveFormTab] = useState<OnlineFormTab>("admission");
 
   // `/online-forms#enquiry` and friends open straight onto that form.
@@ -71,19 +74,21 @@ export default function OnlineForms() {
               <div className="space-y-3 text-xs border-t border-white/15 pt-4">
                 <div className="flex items-center justify-between">
                   <span className="text-gray-300">Calling Line:</span>
-                  <a href="tel:+919431377488" className="font-bold text-white hover:text-[#dfb455]">
-                    +91 94313 77488
+                  <a href={telHref(contact.phone)} className="font-bold text-white hover:text-[#dfb455]">
+                    {contact.phone}
                   </a>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-300">WhatsApp Desk:</span>
-                  <a href="https://wa.me/919431377488" target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-400 hover:underline">
-                    +91 94313 77488
+                  <a href={whatsappHref(whatsappNumber(contact))} target="_blank" rel="noopener noreferrer" className="font-bold text-emerald-400 hover:underline">
+                    {whatsappNumber(contact)}
                   </a>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-300">Email:</span>
-                  <span className="font-mono text-gray-200 truncate">admissions@gpsbagodar.edu.in</span>
+                  <a href={`mailto:${admissionsEmail(contact)}`} className="font-mono text-gray-200 truncate hover:text-[#dfb455]">
+                    {admissionsEmail(contact)}
+                  </a>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-gray-300">Desk Hours:</span>
