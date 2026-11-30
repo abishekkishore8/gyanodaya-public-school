@@ -3,10 +3,11 @@
 /**
  * Canonical origin, used for metadata, `robots.txt` and the sitemap.
  *
- * Vercel sets `NEXT_PUBLIC_SITE_URL` per environment; the fallback is the
- * production domain so a local build still emits absolute URLs.
+ * `NEXT_PUBLIC_SITE_URL` is set in `wrangler.jsonc` (read by the server at
+ * runtime). Browser code only sees it if it is set at build time, so the
+ * fallback is the production address too; change both for a custom domain.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gyanodaya-public-school.vercel.app").replace(
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://gyanodaya-public-school.gpsbgr2005.workers.dev").replace(
   /\/+$/,
   "",
 );
