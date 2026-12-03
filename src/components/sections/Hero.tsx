@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState, type PointerEvent, type TouchEvent } from "react";
 
 import { useSiteContent } from "@/context/SiteContentContext";
 import { useUi } from "@/context/UiContext";
@@ -16,13 +16,17 @@ function splitHeadline(headline: string) {
   return { lead: headline.slice(0, separator), rest: headline.slice(separator + 2) };
 }
 
-/** Full-bleed auto-advancing hero carousel. Pauses while the pointer is over it. */
+/** How far a finger must travel sideways to count as a swipe. */
+const SWIPE_DISTANCE_PX = 45;
+
+/** Full-bleed auto-advancing hero carousel. Pauses while a mouse is over its text or controls. */
 export default function Hero() {
   const { home } = useSiteContent();
   const heroSlides = home.hero;
   const { setAdmissionModalOpen } = useUi();
-  const [isHoveringHero, setIsHoveringHero] = useState(false);
-  const { activeSlide: safeActiveSlide, setActiveSlide } = useHeroSlider(heroSlides.length, isHoveringHero);
+  const [paused, setPaused] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const { activeSlide: safeActiveSlide, setActiveSlide } = useHeroSlider(heroSlides.length, paused);
 
   const currentHeroSlide = heroSlides[safeActiveSlide];
   const { lead, rest } = splitHeadline(currentHeroSlide?.headline ?? "");
@@ -35,21 +39,48 @@ export default function Hero() {
   const goToSlide = (step: number) =>
     setActiveSlide((prev) => (prev + step + heroSlides.length) % heroSlides.length);
 
+  // Only a real mouse pauses: a tap on a phone "enters" but never "leaves".
+  const pauseOnHover = {
+    onPointerEnter: (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setPaused(true);
+    },
+    onPointerLeave: () => setPaused(false),
+  };
+
+  const handleTouchStart = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    touchStart.current = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+
+  const handleTouchEnd = (event: TouchEvent) => {
+    const start = touchStart.current;
+    const touch = event.changedTouches[0];
+    touchStart.current = null;
+    if (!start || !touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    // Mostly vertical movement is the visitor scrolling the page.
+    if (Math.abs(dx) < SWIPE_DISTANCE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    goToSlide(dx < 0 ? 1 : -1);
+  };
+
   return (
     <section
       id="home"
-      onMouseEnter={() => setIsHoveringHero(true)}
-      onMouseLeave={() => setIsHoveringHero(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => (touchStart.current = null)}
       className="relative w-full overflow-hidden bg-[#0d2e20] h-[76vh] min-h-[460px] sm:min-h-[520px] md:min-h-[600px] max-h-[720px]"
     >
-      {/* Countdown progress bar on top — restarts on every slide change, pauses on hover */}
+      {/* Countdown progress bar on top — restarts on every slide change, stops while paused */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 z-30">
         <div
           key={safeActiveSlide}
           className="h-full bg-[#dfb455] animate-hero-progress"
           style={{
             animationDuration: `${SLIDE_INTERVAL_MS}ms`,
-            animationPlayState: isHoveringHero ? "paused" : "running",
+            animationPlayState: paused ? "paused" : "running",
           }}
         />
       </div>
@@ -89,7 +120,8 @@ export default function Hero() {
       */}
       <div className="absolute inset-0 z-20 pointer-events-none">
         <div className="h-full max-w-[1240px] mx-auto px-4 sm:px-8 flex items-center">
-            <div key={safeActiveSlide} className="max-w-xl animate-fade-in-up pointer-events-auto">
+            <div {...pauseOnHover} className="max-w-xl pointer-events-auto">
+            <div key={safeActiveSlide} className="animate-fade-in-up">
 
               {/* Badge */}
               <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#dfb455] text-[9.5px] sm:text-xs font-semibold tracking-wider uppercase mb-2.5 sm:mb-4">
@@ -139,11 +171,13 @@ export default function Hero() {
                 </Link>
               </div>
             </div>
+            </div>
         </div>
       </div>
 
       {/* Previous / Next Slide Controls — hidden on phones, where the copy runs full width */}
       <button
+        {...pauseOnHover}
         onClick={() => goToSlide(-1)}
         aria-label="Previous slide"
         className="hidden sm:flex absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white backdrop-blur-md hover:bg-white/25 hover:scale-105 transition-all cursor-pointer"
@@ -154,6 +188,7 @@ export default function Hero() {
       </button>
 
       <button
+        {...pauseOnHover}
         onClick={() => goToSlide(1)}
         aria-label="Next slide"
         className="hidden sm:flex absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 z-30 w-11 h-11 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white backdrop-blur-md hover:bg-white/25 hover:scale-105 transition-all cursor-pointer"
@@ -167,7 +202,10 @@ export default function Hero() {
         Slide dots. They sit well clear of the bottom edge because the highlights
         strip below overlaps the hero there (see `Highlights` with `overlap`).
       */}
-      <div className="absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+      <div
+        {...pauseOnHover}
+        className="absolute bottom-16 sm:bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2"
+      >
         {heroSlides.map((slide, idx) => (
           <button
             key={slide.id}
