@@ -52,10 +52,13 @@
 
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://gpsbagodar.in",
+    // Sites whose Turnstile tokens the public forms accept.
+    "TURNSTILE_HOSTNAMES": "gpsbagodar.in,www.gpsbagodar.in",
     // Public base URL that serves the R2 bucket (custom domain or r2.dev).
     "R2_PUBLIC_BASE_URL": "https://pub-74c5e2ce3a764141b0133fe743720d83.r2.dev"
   }
 
   // Secrets — set with `npx wrangler secret put <NAME>`:
   //   SESSION_SECRET   32+ characters, signs the admin session cookie
+  //   TURNSTILE_SECRET checks the bot protection on the public forms
 }

@@ -52,6 +52,8 @@ Configuration lives in `.env` (gitignored).
 | `MONGODB_DB_NAME` | no | Defaults to `gps_school_website`. |
 | `SESSION_SECRET` | in production | Signs the admin session cookie; at least 32 characters (`openssl rand -hex 32`). In development a random per-process secret is used, so sessions do not survive a restart. |
 | `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL` | for uploads | Cloudflare R2. Image upload is disabled unless all five are set. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | in production | Public Turnstile key, built into the forms. |
+| `TURNSTILE_SECRET` | in production | Checks Turnstile tokens. Without it the live public forms refuse every submission. |
 | `PORT` | no | Dev/start port, defaults to 8443. |
 
 Administrator credentials are **not** environment variables â€” accounts live in the database.
@@ -194,7 +196,8 @@ Blocked requests get `429` with a `Retry-After` header. The limiter fails open â
 unreachable the request is allowed, so a storage problem cannot take the public forms offline.
 
 `x-forwarded-for` is spoofable when the app is not behind a trusted proxy, so this slows down casual abuse
-rather than a determined attacker. For stronger protection add Cloudflare Turnstile to the two public forms.
+rather than a determined attacker. Both public form endpoints therefore also require a
+Cloudflare Turnstile token, checked in `src/server/turnstile.ts`.
 
 ## Known gaps
 

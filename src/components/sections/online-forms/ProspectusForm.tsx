@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GREEN } from "@/lib/theme";
 import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
@@ -20,6 +22,8 @@ export default function ProspectusForm() {
     grade: "Class I – V (Primary)",
   });
   const [prospectusSubmitting, setProspectusSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const handleProspectusSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -35,6 +39,11 @@ export default function ProspectusForm() {
 
     if (!submitted.parentName || !submitted.phone) {
       showToast("Please provide parent name and contact number.");
+      return;
+    }
+
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
       return;
     }
 
@@ -59,12 +68,13 @@ export default function ProspectusForm() {
     };
 
     try {
-      await submitFormSubmission(newSubmission);
+      await submitFormSubmission(newSubmission, turnstileToken);
     } catch {
       showToast("Prospectus request failed. Please call the school office.");
       return;
     } finally {
       setProspectusSubmitting(false);
+      turnstileRef.current?.reset();
     }
 
     showToast("Prospectus details recorded! Opening admission details...");
@@ -153,6 +163,8 @@ export default function ProspectusForm() {
         <span className="font-semibold">Scholarship Slabs</span>
         <span className="font-semibold">STEM Labs Info</span>
       </div>
+
+      <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.submission} onToken={setTurnstileToken} />
 
       <button
         type="submit"

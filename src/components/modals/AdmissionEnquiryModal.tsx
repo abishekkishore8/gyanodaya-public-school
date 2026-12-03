@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import SchoolLogo from "@/components/common/SchoolLogo";
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
@@ -14,6 +15,7 @@ import {
   readField,
   todayInIndia,
 } from "@/lib/submissions";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GOLD, GREEN } from "@/lib/theme";
 import type { FormSubmissionItem } from "@/types/site";
 
@@ -39,6 +41,8 @@ export default function AdmissionEnquiryModal() {
 
   const [enquiryForm, setEnquiryForm] = useState(EMPTY_ENQUIRY);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
 
   const handleEnquirySubmit = async (event: FormEvent) => {
@@ -74,6 +78,11 @@ export default function AdmissionEnquiryModal() {
       return;
     }
 
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
+      return;
+    }
+
     setEnquiryForm(submitted);
     setSubmitting(true);
 
@@ -103,13 +112,14 @@ export default function AdmissionEnquiryModal() {
     let refId: string;
     try {
       // The server may extend the reference if it was already taken, so show what it saved.
-      refId = (await submitFormSubmission(newSubmission)).submission.id;
+      refId = (await submitFormSubmission(newSubmission, turnstileToken)).submission.id;
     } catch {
       // The form stays open with everything still filled in, so it can be sent again.
       showToast("⚠️ Your enquiry could not be saved. Please try again or call the school office.");
       return;
     } finally {
       setSubmitting(false);
+      turnstileRef.current?.reset();
     }
 
     setFormSubmitted(true);
@@ -299,6 +309,8 @@ export default function AdmissionEnquiryModal() {
                 className="w-full border border-gray-300 rounded px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#14452f] resize-none"
               />
             </div>
+
+            <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.submission} onToken={setTurnstileToken} />
 
             <button
               type="submit"

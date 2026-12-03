@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
+import { TURNSTILE_ACTIONS } from "@/lib/turnstile";
 import { createApplication, listApplications } from "@/server/applications";
 import { checkRateLimit, clientIdentifier, tooManyRequests } from "@/server/rate-limit";
 import { errorResponse } from "@/server/responses";
 import { requireAdmin } from "@/server/session";
 import { isAllowedCvFileName, uploadCv } from "@/server/storage";
+import { rejectBots } from "@/server/turnstile";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,9 @@ export async function POST(request: Request) {
 
   try {
     const form = await request.formData();
+
+    const rejected = await rejectBots(request, form.get("turnstileToken"), TURNSTILE_ACTIONS.jobApplication);
+    if (rejected) return rejected;
 
     const fullName = readField(form, "fullName").trim();
     const phone = readField(form, "phone").trim();

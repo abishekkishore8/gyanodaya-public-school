@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GOLD } from "@/lib/theme";
 import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField, streamSuffixFor } from "@/lib/submissions";
@@ -37,6 +39,8 @@ export default function AdmissionForm() {
     agreed: true,
   });
   const [admissionSubmitting, setAdmissionSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   // The admin can change the active session while the form is on screen.
   useEffect(() => {
@@ -69,6 +73,11 @@ export default function AdmissionForm() {
 
     if (!submitted.studentName || !submitted.phone || !submitted.fatherName) {
       showToast("Please fill in student name, primary phone, and father/guardian name.");
+      return;
+    }
+
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
       return;
     }
 
@@ -110,12 +119,13 @@ export default function AdmissionForm() {
     let refId: string;
     try {
       // The server may extend the reference if it was already taken, so show what it saved.
-      refId = (await submitFormSubmission(newSubmission)).submission.id;
+      refId = (await submitFormSubmission(newSubmission, turnstileToken)).submission.id;
     } catch {
       showToast("Admission submission failed. Please call the school office.");
       return;
     } finally {
       setAdmissionSubmitting(false);
+      turnstileRef.current?.reset();
     }
 
     setSubmissionReceipt({
@@ -420,6 +430,8 @@ export default function AdmissionForm() {
           I hereby declare that all information submitted in this application is true and complete to the best of my knowledge. I agree to comply with the rules and admission policies of Gyanodaya Public School (GPS), Bagodar.
         </label>
       </div>
+
+      <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.submission} onToken={setTurnstileToken} />
 
       <button
         type="submit"

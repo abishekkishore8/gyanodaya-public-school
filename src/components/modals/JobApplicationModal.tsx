@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useSiteContent } from "@/context/SiteContentContext";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
 import { submitJobApplication } from "@/lib/api";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GOLD, GREEN } from "@/lib/theme";
 
 /** Largest CV the server accepts, mirrored here for a friendlier message. */
@@ -28,6 +30,8 @@ export default function JobApplicationModal() {
   const [jobForm, setJobForm] = useState(EMPTY_APPLICATION);
   const [cv, setCv] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
   const [jobSubmitted, setJobSubmitted] = useState(false);
   const cvInputRef = useRef<HTMLInputElement>(null);
 
@@ -58,6 +62,11 @@ export default function JobApplicationModal() {
     // against it; "Other" applications keep an empty jobId.
     const vacancy = recruitmentPositions.find((job) => job.title === jobForm.position);
 
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
+      return;
+    }
+
     setSubmitting(true);
     try {
       await submitJobApplication({
@@ -70,6 +79,7 @@ export default function JobApplicationModal() {
         qualification: jobForm.qualification,
         notes: jobForm.notes,
         cv,
+        turnstileToken,
       });
 
       setJobSubmitted(true);
@@ -88,6 +98,7 @@ export default function JobApplicationModal() {
       );
     } finally {
       setSubmitting(false);
+      turnstileRef.current?.reset();
     }
   };
 
@@ -262,6 +273,8 @@ export default function JobApplicationModal() {
                 {cv && <span className="ml-1 font-semibold text-[#14452f]">Selected: {cv.name}</span>}
               </p>
             </div>
+
+            <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.jobApplication} onToken={setTurnstileToken} />
 
             <button
               type="submit"

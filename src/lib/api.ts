@@ -75,13 +75,16 @@ export function uploadDocument(file: File): Promise<UploadedImageResponse> {
  * Submissions live in their own collection, not in the site document, so this
  * does not require an administrator session.
  */
-export function submitFormSubmission(submission: FormSubmissionItem): Promise<{ submission: FormSubmissionItem }> {
+export function submitFormSubmission(
+  submission: FormSubmissionItem,
+  turnstileToken: string,
+): Promise<{ submission: FormSubmissionItem }> {
   return request<{ submission: FormSubmissionItem }>(
     "/api/submissions",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(submission),
+      body: JSON.stringify({ ...submission, turnstileToken }),
     },
     "Could not record your enquiry.",
   );
@@ -99,6 +102,7 @@ export interface JobApplicationInput {
   notes?: string;
   /** Optional CV; uploaded to R2 by the server. */
   cv?: File | null;
+  turnstileToken: string;
 }
 
 /** Submits a job application, with the CV sent as multipart form data. */
@@ -113,6 +117,7 @@ export function submitJobApplication(input: JobApplicationInput): Promise<{ appl
   formData.append("experience", input.experience);
   formData.append("qualification", input.qualification);
   formData.append("notes", input.notes || "");
+  formData.append("turnstileToken", input.turnstileToken);
   if (input.cv) formData.append("cv", input.cv);
 
   return request<{ application: JobApplication }>(

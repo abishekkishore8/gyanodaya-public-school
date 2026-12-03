@@ -52,6 +52,9 @@ export async function missingEnv(): Promise<string[]> {
   if (process.env.NODE_ENV === "production" && !(await getVar("SESSION_SECRET"))) {
     missing.push("SESSION_SECRET");
   }
+  if (process.env.NODE_ENV === "production" && !(await getVar("TURNSTILE_SECRET"))) {
+    missing.push("TURNSTILE_SECRET (public forms disabled)");
+  }
 
   return missing;
 }

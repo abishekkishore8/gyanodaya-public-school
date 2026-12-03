@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GREEN } from "@/lib/theme";
 import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
@@ -24,6 +26,8 @@ export default function EnquiryForm() {
     bestTime: "Morning (9:00 AM – 12:00 PM)",
   });
   const [enquirySubmitting, setEnquirySubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const handleGeneralEnquirySubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -41,6 +45,11 @@ export default function EnquiryForm() {
 
     if (!submitted.fullName || !submitted.phone || !submitted.message) {
       showToast("Please provide full name, contact number, and your message.");
+      return;
+    }
+
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
       return;
     }
 
@@ -73,12 +82,13 @@ export default function EnquiryForm() {
     let refId: string;
     try {
       // The server may extend the reference if it was already taken, so show what it saved.
-      refId = (await submitFormSubmission(newSubmission)).submission.id;
+      refId = (await submitFormSubmission(newSubmission, turnstileToken)).submission.id;
     } catch {
       showToast("Enquiry submission failed. Please call the school office.");
       return;
     } finally {
       setEnquirySubmitting(false);
+      turnstileRef.current?.reset();
     }
 
     setSubmissionReceipt({
@@ -207,6 +217,8 @@ export default function EnquiryForm() {
           />
         </div>
       </div>
+
+      <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.submission} onToken={setTurnstileToken} />
 
       <button
         type="submit"

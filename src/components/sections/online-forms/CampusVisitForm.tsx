@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
+import TurnstileWidget, { type TurnstileHandle } from "@/components/common/TurnstileWidget";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
+import { TURNSTILE_ACTIONS, TURNSTILE_PENDING_MESSAGE, needsTurnstile } from "@/lib/turnstile";
 import { GOLD } from "@/lib/theme";
 import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
@@ -25,6 +27,8 @@ export default function CampusVisitForm() {
     specialRequests: "",
   });
   const [visitSubmitting, setVisitSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<TurnstileHandle>(null);
 
   const handleCampusVisitSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -43,6 +47,11 @@ export default function CampusVisitForm() {
 
     if (!submitted.visitorName || !submitted.phone || !submitted.visitDate) {
       showToast("Please provide visitor name, phone number, and preferred date.");
+      return;
+    }
+
+    if (needsTurnstile(turnstileToken)) {
+      showToast(TURNSTILE_PENDING_MESSAGE);
       return;
     }
 
@@ -76,12 +85,13 @@ export default function CampusVisitForm() {
     let refId: string;
     try {
       // The server may extend the reference if it was already taken, so show what it saved.
-      refId = (await submitFormSubmission(newSubmission)).submission.id;
+      refId = (await submitFormSubmission(newSubmission, turnstileToken)).submission.id;
     } catch {
       showToast("Campus visit request failed. Please call the school office.");
       return;
     } finally {
       setVisitSubmitting(false);
+      turnstileRef.current?.reset();
     }
 
     setSubmissionReceipt({
@@ -223,6 +233,8 @@ export default function CampusVisitForm() {
           />
         </div>
       </div>
+
+      <TurnstileWidget ref={turnstileRef} action={TURNSTILE_ACTIONS.submission} onToken={setTurnstileToken} />
 
       <button
         type="submit"
