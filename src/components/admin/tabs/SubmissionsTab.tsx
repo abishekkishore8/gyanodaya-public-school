@@ -9,6 +9,7 @@ import EmptyState from "@/components/admin/ui/EmptyState";
 import { Input, Select } from "@/components/admin/ui/Field";
 import PageHeader from "@/components/admin/ui/PageHeader";
 import { useAdminData } from "@/context/AdminDataContext";
+import { ADMISSION_ENQUIRY_SOURCE, ENQUIRY_LABELS } from "@/lib/submissions";
 import type { FormSubmissionItem, FormSubmissionStatus, FormSubmissionType } from "@/types/site";
 
 type Filter = "all" | FormSubmissionType;
@@ -30,6 +31,9 @@ const STATUS_TONE: Record<FormSubmissionStatus, BadgeTone> = {
   Approved: "success",
 };
 
+/** Detail fields the search box looks through, on top of the main columns. */
+const SEARCHABLE_DETAILS = [ENQUIRY_LABELS.fatherName, ENQUIRY_LABELS.motherName, ENQUIRY_LABELS.address];
+
 const TYPE_LABEL: Record<FormSubmissionType, string> = {
   admission: "Admission",
   enquiry: "Enquiry",
@@ -37,9 +41,29 @@ const TYPE_LABEL: Record<FormSubmissionType, string> = {
   prospectus: "Prospectus",
 };
 
+/** The fields of an admission enquiry worth seeing without opening its details. */
+function enquirySummary({ details }: FormSubmissionItem): { label: string; value: string }[] {
+  if (details["Source"] !== ADMISSION_ENQUIRY_SOURCE) return [];
+
+  return [ENQUIRY_LABELS.dob, ENQUIRY_LABELS.fatherName, ENQUIRY_LABELS.motherName]
+    .filter((label) => details[label])
+    .map((label) => ({
+      label,
+      value: label === ENQUIRY_LABELS.dob ? formatBirthDate(details[label]) : details[label],
+    }));
+}
+
+/** `2019-07-14` → `14 Jul 2019`. Anything that is not a plain date is shown as stored. */
+function formatBirthDate(value: string): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "UTC" });
+}
+
 function SubmissionRow({ item }: { item: FormSubmissionItem }) {
   const { setSubmissionStatus, removeSubmission } = useAdminData();
   const [expanded, setExpanded] = useState(false);
+  const summary = enquirySummary(item);
 
   return (
     <li className="px-5 py-4">
@@ -52,6 +76,16 @@ function SubmissionRow({ item }: { item: FormSubmissionItem }) {
 
           <p className="mt-1.5 text-[14px] font-semibold text-slate-900">{item.name}</p>
           <p className="text-[12.5px] text-slate-500">{item.title}</p>
+
+          {summary.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12.5px] text-slate-700">
+              {summary.map(({ label, value }) => (
+                <span key={label} className="min-w-0 break-words">
+                  <span className="text-slate-500">{label}:</span> {value}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500">
             <a href={`tel:${item.phone}`} className="hover:text-slate-800">
@@ -97,7 +131,7 @@ function SubmissionRow({ item }: { item: FormSubmissionItem }) {
           {Object.entries(item.details).map(([label, value]) => (
             <div key={label} className="min-w-0">
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</dt>
-              <dd className="mt-0.5 text-[13px] leading-relaxed text-slate-800">{value}</dd>
+              <dd className="mt-0.5 text-[13px] leading-relaxed break-words whitespace-pre-line text-slate-800">{value}</dd>
             </div>
           ))}
         </dl>
@@ -125,7 +159,8 @@ export default function SubmissionsTab() {
         item.id.toLowerCase().includes(query) ||
         item.phone.toLowerCase().includes(query) ||
         item.title.toLowerCase().includes(query) ||
-        (item.email?.toLowerCase().includes(query) ?? false)
+        (item.email?.toLowerCase().includes(query) ?? false) ||
+        SEARCHABLE_DETAILS.some((label) => item.details[label]?.toLowerCase().includes(query))
       );
     });
   }, [formSubmissions, filter, search]);
@@ -181,7 +216,7 @@ export default function SubmissionsTab() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, reference, phone…"
+            placeholder="Search name, parent, phone, address…"
             aria-label="Search submissions"
             className="ml-auto h-9 w-full sm:w-64"
           />

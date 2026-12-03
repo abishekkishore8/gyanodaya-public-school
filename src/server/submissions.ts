@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ADMISSION_ENQUIRY_SOURCE, ENQUIRY_LABELS, isValidBirthDate } from "@/lib/submissions";
 import type { FormSubmissionItem, FormSubmissionStatus, FormSubmissionType } from "@/types/site";
 
 import { getDb, nowIso } from "./db";
@@ -62,6 +63,18 @@ function sanitizeDetails(value: unknown): Record<string, string> {
   return details;
 }
 
+/** Checks the fields only the admission enquiry modal requires. Other forms pass through. */
+function assertAdmissionEnquiry(details: Record<string, string>): void {
+  if (details["Source"] !== ADMISSION_ENQUIRY_SOURCE) return;
+
+  for (const label of Object.values(ENQUIRY_LABELS)) {
+    if (!details[label]?.trim()) throw new Error(`${label} is required.`);
+  }
+  if (!isValidBirthDate(details[ENQUIRY_LABELS.dob])) {
+    throw new Error("Please provide a valid date of birth.");
+  }
+}
+
 /** Validates and stores one submission from the public site. */
 export async function createSubmission(input: unknown): Promise<FormSubmissionItem> {
   const body = (input || {}) as Partial<FormSubmissionItem>;
@@ -75,6 +88,9 @@ export async function createSubmission(input: unknown): Promise<FormSubmissionIt
   if (!type) throw new Error("Unknown submission type.");
   if (!name || !phone) throw new Error("Name and phone number are required.");
 
+  const details = sanitizeDetails(body.details);
+  assertAdmissionEnquiry(details);
+
   const row: SubmissionRow = {
     reference: String(body.id || "").trim().slice(0, 40) || `GPS-${Date.now()}`,
     type,
@@ -85,7 +101,7 @@ export async function createSubmission(input: unknown): Promise<FormSubmissionIt
     submitted_at: nowIso(),
     // The public site never chooses a status; everything starts as Pending.
     status: "Pending",
-    details: JSON.stringify(sanitizeDetails(body.details)),
+    details: JSON.stringify(details),
   };
 
   const db = await getDb();

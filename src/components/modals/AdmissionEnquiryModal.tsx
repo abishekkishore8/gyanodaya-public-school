@@ -5,18 +5,30 @@ import { useSiteContent } from "@/context/SiteContentContext";
 import { useToast } from "@/context/ToastContext";
 import { useUi } from "@/context/UiContext";
 import { submitFormSubmission } from "@/lib/api";
-import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
+import {
+  ADMISSION_ENQUIRY_SOURCE,
+  ENQUIRY_LABELS,
+  createReferenceId,
+  formatSubmittedAt,
+  isValidBirthDate,
+  readField,
+  todayInIndia,
+} from "@/lib/submissions";
 import { GOLD, GREEN } from "@/lib/theme";
 import type { FormSubmissionItem } from "@/types/site";
 
-const SUBMIT_DELAY_MS = 1200;
+/** How long the confirmation stays up before the modal closes. */
+const SUCCESS_DISPLAY_MS = 1200;
 
 const EMPTY_ENQUIRY = {
   studentName: "",
+  dob: "",
   grade: "Grade 1 - 5",
-  parentName: "",
+  fatherName: "",
+  motherName: "",
   phone: "",
   email: "",
+  address: "",
 };
 
 /** Short admission enquiry captured from the site-wide "Enquire" buttons. */
@@ -26,61 +38,88 @@ export default function AdmissionEnquiryModal() {
   const { admissionModalOpen, setAdmissionModalOpen } = useUi();
 
   const [enquiryForm, setEnquiryForm] = useState(EMPTY_ENQUIRY);
+  const [submitting, setSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
 
-  const handleEnquirySubmit = (event: FormEvent) => {
+  const handleEnquirySubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (submitting) return;
     const formData = new FormData(event.currentTarget as HTMLFormElement);
 
     const submitted = {
       ...enquiryForm,
       studentName: readField(formData, "studentName", enquiryForm.studentName),
+      dob: readField(formData, "dob", enquiryForm.dob),
       grade: readField(formData, "grade", enquiryForm.grade),
-      parentName: readField(formData, "parentName", enquiryForm.parentName),
+      fatherName: readField(formData, "fatherName", enquiryForm.fatherName),
+      motherName: readField(formData, "motherName", enquiryForm.motherName),
       phone: readField(formData, "phone", enquiryForm.phone),
       email: readField(formData, "email", enquiryForm.email),
+      address: readField(formData, "address", enquiryForm.address),
     };
 
-    if (!submitted.studentName || !submitted.parentName || !submitted.phone) {
-      showToast("⚠️ Please provide student name, parent name, and phone number.");
+    if (
+      !submitted.studentName ||
+      !submitted.fatherName ||
+      !submitted.motherName ||
+      !submitted.phone ||
+      !submitted.address
+    ) {
+      showToast("⚠️ Please provide student name, father's name, mother's name, phone number and address.");
+      return;
+    }
+
+    if (!isValidBirthDate(submitted.dob)) {
+      showToast("⚠️ Please provide a valid date of birth.");
       return;
     }
 
     setEnquiryForm(submitted);
+    setSubmitting(true);
+
+    const refId = createReferenceId("admissionEnquiry");
+
+    const newSubmission: FormSubmissionItem = {
+      id: refId,
+      type: "admission",
+      title: `Admission Enquiry (${submitted.grade})`,
+      name: submitted.studentName,
+      phone: submitted.phone,
+      email: submitted.email || undefined,
+      submittedAt: formatSubmittedAt(),
+      status: "Pending",
+      details: {
+        "Student Name": submitted.studentName,
+        [ENQUIRY_LABELS.dob]: submitted.dob,
+        "Grade Applying For": submitted.grade,
+        [ENQUIRY_LABELS.fatherName]: submitted.fatherName,
+        [ENQUIRY_LABELS.motherName]: submitted.motherName,
+        "Phone Number": submitted.phone,
+        "Email Address": submitted.email || "Not provided",
+        [ENQUIRY_LABELS.address]: submitted.address,
+        "Session": academicSession,
+        "Source": ADMISSION_ENQUIRY_SOURCE,
+      },
+    };
+
+    try {
+      await submitFormSubmission(newSubmission);
+    } catch {
+      // The form stays open with everything still filled in, so it can be sent again.
+      showToast("⚠️ Your enquiry could not be saved. Please try again or call the school office.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+
     setFormSubmitted(true);
+    showToast(`🎉 Thank you! Admission enquiry ${refId} has been submitted. Our counselor will contact you shortly.`);
 
     window.setTimeout(() => {
-      const refId = createReferenceId("admissionEnquiry");
-
-      const newSubmission: FormSubmissionItem = {
-        id: refId,
-        type: "admission",
-        title: `Admission Enquiry (${submitted.grade})`,
-        name: submitted.studentName,
-        phone: submitted.phone,
-        email: submitted.email || undefined,
-        submittedAt: formatSubmittedAt(),
-        status: "Pending",
-        details: {
-          "Student Name": submitted.studentName,
-          "Grade Applying For": submitted.grade,
-          "Parent / Guardian Name": submitted.parentName,
-          "Phone Number": submitted.phone,
-          "Email Address": submitted.email || "Not provided",
-          "Session": academicSession,
-          "Source": "Admission Enquiry Modal",
-        },
-      };
-
-      void submitFormSubmission(newSubmission)
-        .then(() => showToast(`🎉 Admission enquiry ${refId} submitted successfully!`))
-        .catch(() => showToast("⚠️ Admission enquiry failed. Please call the school office."));
-
       setFormSubmitted(false);
       setAdmissionModalOpen(false);
       setEnquiryForm(EMPTY_ENQUIRY);
-      showToast("🎉 Thank you! Your admission enquiry has been submitted. Our counselor will contact you shortly.");
-    }, SUBMIT_DELAY_MS);
+    }, SUCCESS_DISPLAY_MS);
   };
 
   if (!admissionModalOpen) return null;
@@ -147,6 +186,22 @@ export default function AdmissionEnquiryModal() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Date of Birth *
+                </label>
+                <input
+                  type="date"
+                  name="dob"
+                  required
+                  min="1900-01-01"
+                  max={todayInIndia()}
+                  value={enquiryForm.dob}
+                  onChange={(e) => setEnquiryForm({ ...enquiryForm, dob: e.target.value })}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#14452f]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Grade Applying For *
                 </label>
                 <select
@@ -162,18 +217,37 @@ export default function AdmissionEnquiryModal() {
                   <option>Grade 11 - 12 (Senior Secondary)</option>
                 </select>
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Parent / Guardian Name *
+                  Father's Name *
                 </label>
                 <input
                   type="text"
-                  name="parentName"
+                  name="fatherName"
                   required
-                  placeholder="Enter parent's name"
-                  value={enquiryForm.parentName}
-                  onChange={(e) => setEnquiryForm({ ...enquiryForm, parentName: e.target.value })}
+                  maxLength={200}
+                  placeholder="Enter father's name"
+                  value={enquiryForm.fatherName}
+                  onChange={(e) => setEnquiryForm({ ...enquiryForm, fatherName: e.target.value })}
+                  className="w-full border border-gray-300 rounded px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#14452f]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Mother's Name *
+                </label>
+                <input
+                  type="text"
+                  name="motherName"
+                  required
+                  maxLength={200}
+                  placeholder="Enter mother's name"
+                  value={enquiryForm.motherName}
+                  onChange={(e) => setEnquiryForm({ ...enquiryForm, motherName: e.target.value })}
                   className="w-full border border-gray-300 rounded px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#14452f]"
                 />
               </div>
@@ -210,12 +284,29 @@ export default function AdmissionEnquiryModal() {
               </div>
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Address *
+              </label>
+              <textarea
+                name="address"
+                required
+                rows={2}
+                maxLength={500}
+                placeholder="House / street, village or town, district, PIN code"
+                value={enquiryForm.address}
+                onChange={(e) => setEnquiryForm({ ...enquiryForm, address: e.target.value })}
+                className="w-full border border-gray-300 rounded px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#14452f] resize-none"
+              />
+            </div>
+
             <button
               type="submit"
+              disabled={submitting}
               style={{ backgroundColor: GOLD }}
-              className="w-full text-white font-bold py-3 rounded text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 transition-all shadow-md mt-4 cursor-pointer"
+              className="w-full text-white font-bold py-3 rounded text-xs sm:text-sm uppercase tracking-wider hover:brightness-110 transition-all shadow-md mt-4 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Submit Admission Enquiry
+              {submitting ? "Submitting..." : "Submit Admission Enquiry"}
             </button>
           </form>
         )}

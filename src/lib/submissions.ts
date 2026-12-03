@@ -11,6 +11,33 @@ const REFERENCE_PREFIXES: Record<FormSubmissionType | "admissionEnquiry", string
   admissionEnquiry: "GPS-ADM-ENQ",
 };
 
+/** Marks, under `details.Source`, a submission that came from the admission enquiry modal. */
+export const ADMISSION_ENQUIRY_SOURCE = "Admission Enquiry Modal";
+
+/** `details` labels shared by the enquiry modal, the server's checks and the admin panel. */
+export const ENQUIRY_LABELS = {
+  dob: "Date of Birth",
+  fatherName: "Father's Name",
+  motherName: "Mother's Name",
+  address: "Address",
+} as const;
+
+/** Today's date in India as `YYYY-MM-DD`, whatever the clock zone of the browser or server. */
+export function todayInIndia(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+/** True for a real `YYYY-MM-DD` calendar date, from 1900 up to today in India. */
+export function isValidBirthDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const date = new Date(`${value}T00:00:00Z`);
+  // JavaScript rolls 31 February over to March, so check it survives a round trip.
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return false;
+
+  return value >= "1900-01-01" && value <= todayInIndia();
+}
+
 /** Generates a human-friendly reference number, e.g. `GPS-ADM-8492`. */
 export function createReferenceId(kind: keyof typeof REFERENCE_PREFIXES): string {
   return `${REFERENCE_PREFIXES[kind]}-${Math.floor(1000 + Math.random() * 9000)}`;
