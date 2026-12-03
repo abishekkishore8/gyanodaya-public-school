@@ -2,9 +2,9 @@
 
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
-/** Shared look for every text control in the panel. */
+/** Shared look for every text control. 16px text below `lg`, or iPhones zoom in on focus. */
 const CONTROL =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-xs transition placeholder:text-slate-400 focus:border-[#14452f] focus:outline-2 focus:outline-offset-0 focus:outline-[#14452f]/20 disabled:bg-slate-50 disabled:text-slate-500";
+  "w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 shadow-xs transition placeholder:text-slate-400 focus:border-[#14452f] focus:outline-2 focus:outline-offset-0 focus:outline-[#14452f]/20 disabled:bg-slate-50 disabled:text-slate-500 lg:text-sm";
 
 interface FieldProps {
   label: string;

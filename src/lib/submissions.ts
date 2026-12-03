@@ -55,9 +55,13 @@ export function createReferenceId(kind: keyof typeof REFERENCE_PREFIXES): string
   return `${REFERENCE_PREFIXES[kind]}-${day}-${randomReferenceSuffix()}`;
 }
 
-/** Formats "now" the way submissions are displayed in the admin dashboard. */
+/** Date and time in India, whatever clock zone the server or browser uses. */
 export function formatSubmittedAt(date: Date = new Date()): string {
-  return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return date.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  });
 }
 
 /** Reads a trimmed string field from a submitted form, falling back to `fallback`. */

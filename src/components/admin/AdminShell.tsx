@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import JobEditorModal from "@/components/admin/JobEditorModal";
 import NoticeEditorModal from "@/components/admin/NoticeEditorModal";
 import Button from "@/components/admin/ui/Button";
+import { useBodyScrollLock } from "@/hooks/useBodyScrollLock";
 import SchoolLogo from "@/components/common/SchoolLogo";
 import Toast from "@/components/common/Toast";
 import { AdminProvider } from "@/context/AdminContext";
@@ -185,7 +186,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={`group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium transition-colors ${
+                  className={`group flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14px] font-medium transition-colors lg:py-2 lg:text-[13.5px] ${
                     active
                       ? "bg-[#14452f] text-white"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-900"
@@ -276,14 +277,14 @@ function UserMenu({ user }: { user: AdminUser }) {
             <Link
               href="/admin/users"
               onClick={() => setOpen(false)}
-              className="block px-4 py-2.5 text-[13px] text-slate-700 hover:bg-slate-50"
+              className="block px-4 py-3 text-[13px] text-slate-700 lg:py-2.5 hover:bg-slate-50"
             >
               Manage administrators
             </Link>
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="block px-4 py-2.5 text-[13px] text-slate-700 hover:bg-slate-50"
+              className="block px-4 py-3 text-[13px] text-slate-700 lg:py-2.5 hover:bg-slate-50"
             >
               View public site ↗
             </Link>
@@ -305,6 +306,23 @@ function ShellChrome({ user, children }: { user: AdminUser; children: ReactNode 
   const pathname = usePathname();
   const { isLoading, loadError } = useSiteContent();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useBodyScrollLock(menuOpen);
+
+  // Close the drawer on Escape, and when the window grows enough to show the sidebar.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => setMenuOpen(false);
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
+    const desktop = window.matchMedia("(min-width: 64rem)");
+
+    window.addEventListener("keydown", onKey);
+    desktop.addEventListener("change", close);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      desktop.removeEventListener("change", close);
+    };
+  }, [menuOpen]);
 
   const current = ALL_ITEMS.find((item) => isItemActive(item.href, pathname));
 
@@ -329,8 +347,9 @@ function ShellChrome({ user, children }: { user: AdminUser; children: ReactNode 
           <div className="flex min-w-0 items-center gap-2">
             <button
               onClick={() => setMenuOpen(true)}
-              className="rounded-lg border border-slate-300 p-1.5 text-slate-600 lg:hidden cursor-pointer"
+              className="shrink-0 rounded-lg border border-slate-300 p-2 text-slate-600 lg:hidden cursor-pointer"
               aria-label="Open navigation"
+              aria-expanded={menuOpen}
             >
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -338,7 +357,7 @@ function ShellChrome({ user, children }: { user: AdminUser; children: ReactNode 
             </button>
 
             <nav aria-label="Breadcrumb" className="min-w-0 text-[13px]">
-              <ol className="flex items-center gap-1.5 text-slate-500">
+              <ol className="flex min-w-0 items-center gap-1.5 text-slate-500">
                 <li>
                   <Link href="/admin" className="hover:text-slate-800">
                     Admin
@@ -349,7 +368,7 @@ function ShellChrome({ user, children }: { user: AdminUser; children: ReactNode 
                     <li aria-hidden className="text-slate-300">
                       /
                     </li>
-                    <li className="truncate font-semibold text-slate-800">{current.label}</li>
+                    <li className="min-w-0 truncate font-semibold text-slate-800">{current.label}</li>
                   </>
                 )}
               </ol>
@@ -367,23 +386,23 @@ function ShellChrome({ user, children }: { user: AdminUser; children: ReactNode 
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1500px] gap-7 px-4 py-7 sm:px-6">
+      <div className="mx-auto flex max-w-[1500px] gap-7 px-4 py-5 sm:px-6 sm:py-7">
         <aside className="hidden w-[228px] shrink-0 lg:block">
-          <div className="sticky top-[86px]">
+          <div className="sticky top-[86px] max-h-[calc(100dvh-110px)] overflow-y-auto overscroll-contain">
             <SidebarNav />
           </div>
         </aside>
 
         {/* Mobile drawer */}
         {menuOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <div className="absolute inset-0 bg-slate-900/50" onClick={() => setMenuOpen(false)} />
-            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-white p-4 shadow-xl">
+            <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl">
               <div className="mb-5 flex items-center justify-between">
                 <span className="text-[13px] font-semibold text-slate-900">Navigation</span>
                 <button
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
+                  className="rounded-lg p-2.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
                   aria-label="Close navigation"
                 >
                   <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

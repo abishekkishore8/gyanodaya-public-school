@@ -66,12 +66,12 @@ function SubmissionRow({ item }: { item: FormSubmissionItem }) {
   const summary = enquirySummary(item);
 
   return (
-    <li className="px-5 py-4">
+    <li className="px-4 sm:px-5 py-4">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone="neutral">{TYPE_LABEL[item.type]}</Badge>
-            <code className="text-[11.5px] text-slate-500">{item.id}</code>
+            <code className="break-all text-[11.5px] text-slate-500">{item.id}</code>
           </div>
 
           <p className="mt-1.5 text-[14px] font-semibold text-slate-900">{item.name}</p>
@@ -92,7 +92,7 @@ function SubmissionRow({ item }: { item: FormSubmissionItem }) {
               {item.phone}
             </a>
             {item.email && (
-              <a href={`mailto:${item.email}`} className="truncate hover:text-slate-800">
+              <a href={`mailto:${item.email}`} className="min-w-0 max-w-full truncate hover:text-slate-800">
                 {item.email}
               </a>
             )}
@@ -100,14 +100,14 @@ function SubmissionRow({ item }: { item: FormSubmissionItem }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto lg:shrink-0">
           <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
 
           <Select
             value={item.status}
             aria-label={`Status for ${item.id}`}
             onChange={(e) => void setSubmissionStatus(item.id, e.target.value as FormSubmissionStatus)}
-            className="h-8 w-auto py-0 text-[13px]"
+            className="max-w-full py-0 sm:w-auto lg:h-8 lg:text-[13px]"
           >
             {STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -185,7 +185,7 @@ export default function SubmissionsTab() {
           badge={<Badge tone="brand">{visible.length}</Badge>}
         />
 
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 sm:px-5 py-3">
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((option) => {
               const active = option.id === filter;
@@ -199,7 +199,7 @@ export default function SubmissionsTab() {
                   key={option.id}
                   onClick={() => setFilter(option.id)}
                   aria-pressed={active}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 max-lg:min-h-10 text-[12.5px] font-medium transition cursor-pointer ${
                     active
                       ? "border-[#14452f] bg-[#14452f] text-white"
                       : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
@@ -218,7 +218,7 @@ export default function SubmissionsTab() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, parent, phone, address…"
             aria-label="Search submissions"
-            className="ml-auto h-9 w-full sm:w-64"
+            className="w-full sm:ml-auto sm:w-64 lg:h-9"
           />
         </div>
 

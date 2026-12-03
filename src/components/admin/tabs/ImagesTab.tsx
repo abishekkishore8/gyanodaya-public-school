@@ -282,7 +282,7 @@ export default function ImagesTab() {
                 key={group.key}
                 onClick={() => setFilter(group.key)}
                 aria-pressed={active}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 max-lg:min-h-10 text-[12.5px] font-medium transition cursor-pointer ${
                   active
                     ? "border-[#14452f] bg-[#14452f] text-white"
                     : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
@@ -314,7 +314,7 @@ export default function ImagesTab() {
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
-          className={`relative p-5 transition ${dragging ? "bg-[#f0faf5]" : ""}`}
+          className={`relative p-3 transition sm:p-5 ${dragging ? "bg-[#f0faf5]" : ""}`}
         >
           {dragging && (
             <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-xl border-2 border-dashed border-[#14452f] bg-white/85">
@@ -325,7 +325,7 @@ export default function ImagesTab() {
           {visible.length === 0 ? (
             <EmptyState icon="🖼️" title="No images in this group" />
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {visible.map((entry) => (
                 <ImageTile
                   key={entry.asset.id}
@@ -337,7 +337,7 @@ export default function ImagesTab() {
             </div>
           )}
 
-          <p className="mt-4 text-center text-[12px] text-slate-400">
+          <p className="mt-4 hidden text-center text-[12px] text-slate-400 lg:block">
             Drag image files anywhere here to add them to the gallery.
           </p>
         </div>

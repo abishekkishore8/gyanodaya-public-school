@@ -90,7 +90,7 @@ export default function NoticesTab() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {category.items.map((notice) => (
-                <li key={notice.id} className="flex flex-wrap items-start gap-4 px-5 py-4">
+                <li key={notice.id} className="flex flex-wrap items-start gap-3 sm:gap-4 px-4 sm:px-5 py-4">
                   {/* Date chip mirrors how the notice renders publicly */}
                   <div className="flex w-12 shrink-0 flex-col items-center rounded-lg border border-slate-200 bg-slate-50 py-1.5">
                     <span className="text-[15px] font-semibold leading-none text-slate-900">{notice.day}</span>
@@ -113,7 +113,7 @@ export default function NoticesTab() {
                     <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-slate-500">{notice.desc}</p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 *:flex-1 sm:*:flex-none">
                     <Button size="sm" variant="secondary" onClick={() => openNoticeEditor(category.id, notice)}>
                       Edit
                     </Button>

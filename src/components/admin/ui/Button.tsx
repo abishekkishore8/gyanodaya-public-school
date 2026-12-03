@@ -15,7 +15,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] gap-1.5",
+  sm: "h-10 px-3 lg:h-8 text-[13px] gap-1.5",
   md: "h-10 px-4 text-sm gap-2",
 };
 
@@ -38,7 +38,7 @@ export default function Button({
   return (
     <button
       {...props}
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
     >
       {icon && <span aria-hidden>{icon}</span>}
       {children}

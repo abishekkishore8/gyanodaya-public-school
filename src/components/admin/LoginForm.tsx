@@ -47,7 +47,7 @@ export default function LoginForm() {
   };
 
   return (
-    <main className="grid min-h-screen place-items-center bg-slate-100 px-4 py-10">
+    <main className="grid min-h-dvh place-items-center bg-slate-100 px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <SchoolLogo className="h-14 w-14" />
@@ -57,7 +57,7 @@ export default function LoginForm() {
           <p className="text-[13px] text-slate-500">Management Portal</p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <Field label="Username" required>
               <Input

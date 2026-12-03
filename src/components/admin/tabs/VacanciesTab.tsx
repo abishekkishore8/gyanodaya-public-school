@@ -11,6 +11,7 @@ import PageHeader from "@/components/admin/ui/PageHeader";
 import { useAdmin } from "@/context/AdminContext";
 import { useAdminData } from "@/context/AdminDataContext";
 import { useSiteContent } from "@/context/SiteContentContext";
+import { formatSubmittedAt } from "@/lib/submissions";
 import type { JobApplication, JobApplicationStatus } from "@/types/site";
 
 const STATUSES: JobApplicationStatus[] = ["New", "Shortlisted", "Interviewed", "Rejected", "Hired"];
@@ -24,7 +25,7 @@ const STATUS_TONE: Record<JobApplicationStatus, BadgeTone> = {
 };
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return formatSubmittedAt(new Date(iso));
 }
 
 /** One candidate, with their CV link and hiring status. */
@@ -33,7 +34,7 @@ function ApplicationRow({ application }: { application: JobApplication }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <li className="px-5 py-3.5">
+    <li className="px-4 sm:px-5 py-3.5">
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -46,11 +47,14 @@ function ApplicationRow({ application }: { application: JobApplication }) {
               {application.phone}
             </a>
             {application.email && (
-              <a href={`mailto:${application.email}`} className="truncate hover:text-slate-800">
+              <a href={`mailto:${application.email}`} className="min-w-0 max-w-full truncate hover:text-slate-800">
                 {application.email}
               </a>
             )}
-            <span className="text-slate-400">{formatDate(application.submittedAt)}</span>
+            {/* Server and browser may space the time differently; the moment shown is the same. */}
+            <span suppressHydrationWarning className="text-slate-400">
+              {formatDate(application.submittedAt)}
+            </span>
           </div>
 
           <p className="mt-1 text-[12.5px] text-slate-600">
@@ -59,7 +63,7 @@ function ApplicationRow({ application }: { application: JobApplication }) {
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0">
           {application.cvUrl ? (
             <a href={application.cvUrl} target="_blank" rel="noopener noreferrer">
               <Button size="sm" variant="primary">
@@ -74,7 +78,7 @@ function ApplicationRow({ application }: { application: JobApplication }) {
             value={application.status}
             aria-label={`Status for ${application.fullName}`}
             onChange={(e) => void setApplicationStatus(application.id, e.target.value as JobApplicationStatus)}
-            className="h-8 w-auto py-0 text-[13px]"
+            className="max-w-full py-0 sm:w-auto lg:h-8 lg:text-[13px]"
           >
             {STATUSES.map((status) => (
               <option key={status} value={status}>
@@ -161,7 +165,7 @@ export default function VacanciesTab() {
 
               return (
                 <li key={job.id}>
-                  <div className="flex flex-wrap items-start gap-4 px-5 py-4">
+                  <div className="flex flex-wrap items-start gap-4 px-4 sm:px-5 py-4">
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-semibold text-slate-900">{job.title}</p>
                       <p className="mt-0.5 text-[12.5px] text-slate-500">{job.dept}</p>
@@ -173,7 +177,7 @@ export default function VacanciesTab() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0">
                       <Button
                         size="sm"
                         variant={jobApplications.length > 0 ? "primary" : "secondary"}
@@ -233,7 +237,7 @@ export default function VacanciesTab() {
           <ul className="divide-y divide-slate-100">
             {orphaned.map((application) => (
               <li key={application.id}>
-                <p className="px-5 pt-3 text-[12px] font-medium text-slate-500">
+                <p className="px-4 sm:px-5 pt-3 text-[12px] font-medium text-slate-500">
                   Applied for: {application.jobTitle}
                 </p>
                 <ApplicationRow application={application} />

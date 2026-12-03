@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from "@/components/admin/ui/Card";
 import { Field, Input } from "@/components/admin/ui/Field";
 import PageHeader from "@/components/admin/ui/PageHeader";
 import { useToast } from "@/context/ToastContext";
+import { formatSubmittedAt } from "@/lib/submissions";
 import type { AdminUser } from "@/types/admin";
 
 /** Reads `{ message }` off a failed response. */
@@ -18,7 +19,7 @@ async function readMessage(response: Response, fallback: string): Promise<string
 
 function formatDate(iso?: string): string {
   if (!iso) return "Never signed in";
-  return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return formatSubmittedAt(new Date(iso));
 }
 
 /** Manages administrator accounts stored in the `admin_users` collection. */
@@ -200,7 +201,7 @@ export default function UsersTab({ currentUserId }: { currentUserId: string }) {
         ) : (
           <ul className="divide-y divide-slate-100">
             {users.map((user) => (
-              <li key={user.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+              <li key={user.id} className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3.5">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-[12px] font-bold text-slate-600">
                   {(user.name || user.username).slice(0, 2).toUpperCase()}
                 </span>
@@ -215,7 +216,7 @@ export default function UsersTab({ currentUserId }: { currentUserId: string }) {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 *:flex-1 sm:*:flex-none">
                   <Button
                     size="sm"
                     variant="secondary"

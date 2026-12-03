@@ -18,7 +18,7 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, description, actions, badge }: CardHeaderProps) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 sm:px-5 py-4">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <h2 className="text-[15px] font-semibold text-slate-900">{title}</h2>
@@ -41,12 +41,12 @@ export function CardBody({
   /** Turn off for flush content such as full-width lists and tables. */
   padded?: boolean;
 }) {
-  return <div className={`${padded ? "px-5 py-4" : ""} ${className}`}>{children}</div>;
+  return <div className={`${padded ? "px-4 sm:px-5 py-4" : ""} ${className}`}>{children}</div>;
 }
 
 export function CardFooter({ children }: { children: ReactNode }) {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+    <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-4 sm:px-5 py-3">
       {children}
     </footer>
   );

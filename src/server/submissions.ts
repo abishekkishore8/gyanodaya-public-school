@@ -3,6 +3,7 @@ import "server-only";
 import {
   ADMISSION_ENQUIRY_SOURCE,
   ENQUIRY_LABELS,
+  formatSubmittedAt,
   isValidBirthDate,
   randomReferenceSuffix,
 } from "@/lib/submissions";
@@ -51,10 +52,7 @@ function toPublicSubmission(row: SubmissionRow): FormSubmissionItem {
     name: row.name,
     phone: row.phone,
     email: row.email ?? undefined,
-    submittedAt: new Date(row.submitted_at).toLocaleString("en-IN", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }),
+    submittedAt: formatSubmittedAt(new Date(row.submitted_at)),
     status: row.status,
     details,
   };

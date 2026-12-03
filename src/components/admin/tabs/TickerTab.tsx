@@ -66,7 +66,7 @@ export default function TickerTab() {
                 key={emoji}
                 type="button"
                 onClick={() => setDraft((prev) => `${emoji} ${prev}`)}
-                className="rounded-md px-1.5 py-1 text-sm transition hover:bg-slate-100 cursor-pointer"
+                className="rounded-md px-1.5 py-1 text-sm transition hover:bg-slate-100 cursor-pointer max-lg:min-h-10 max-lg:min-w-10"
                 aria-label={`Prefix with ${emoji}`}
               >
                 {emoji}
@@ -92,7 +92,7 @@ export default function TickerTab() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {announcements.map((item, index) => (
-              <li key={`${item}-${index}`} className="flex flex-wrap items-center gap-3 px-5 py-3">
+              <li key={`${item}-${index}`} className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-3">
                 <span className="w-6 shrink-0 text-[12px] font-semibold tabular-nums text-slate-400">
                   {index + 1}
                 </span>
@@ -109,7 +109,7 @@ export default function TickerTab() {
                       }}
                       className="min-w-0 flex-1"
                     />
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex w-full gap-2 sm:w-auto sm:shrink-0 *:flex-1 sm:*:flex-none">
                       <Button size="sm" variant="primary" onClick={() => handleSaveEdit(index)}>
                         Save
                       </Button>
@@ -120,9 +120,9 @@ export default function TickerTab() {
                   </>
                 ) : (
                   <>
-                    <p className="min-w-0 flex-1 truncate text-[13.5px] text-slate-800">{item}</p>
+                    <p className="min-w-0 flex-1 break-words text-[13.5px] text-slate-800 lg:truncate">{item}</p>
 
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="flex w-full items-center gap-1 sm:w-auto sm:shrink-0 *:flex-1 sm:*:flex-none">
                       <Button
                         size="sm"
                         variant="ghost"

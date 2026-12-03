@@ -85,7 +85,7 @@ export default function Overview() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 max-lg:*:last:col-span-2">
         <StatTile
           href="/admin/ticker"
           label="Ticker items"
@@ -110,7 +110,7 @@ export default function Overview() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader
             title="Recent enquiries"
@@ -133,7 +133,7 @@ export default function Overview() {
           ) : (
             <ul className="divide-y divide-slate-100">
               {recent.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-5 py-3">
+                <li key={item.id} className="flex items-center gap-3 px-4 sm:px-5 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-semibold text-slate-900">{item.name}</p>
                     <p className="truncate text-[12.5px] text-slate-500">{item.title}</p>
@@ -194,7 +194,7 @@ export default function Overview() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="flex items-center justify-between px-5 py-3 text-[13px] text-slate-700 hover:bg-slate-50"
+                    className="flex items-center justify-between px-4 sm:px-5 py-3 text-[13px] text-slate-700 hover:bg-slate-50"
                   >
                     <span>{link.label}</span>
                     <span aria-hidden className="text-slate-300">

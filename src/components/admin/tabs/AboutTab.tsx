@@ -420,12 +420,12 @@ export default function AboutTab() {
       </Card>
 
       {/* Save bar — stays in reach however far down the page you are. */}
-      <div className="sticky bottom-0 -mx-4 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
+      <div className="sticky bottom-0 z-20 -mx-4 border-t border-slate-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-[12.5px] text-slate-500">
             {dirty ? "You have unsaved changes." : "Everything is saved."}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto *:flex-1 sm:*:flex-none">
             <Button variant="ghost" size="sm" disabled={!dirty || saving} onClick={() => setDraft(about)}>
               Discard
             </Button>
