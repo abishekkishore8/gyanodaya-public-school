@@ -7,8 +7,6 @@ import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
 import type { FormSubmissionItem } from "@/types/site";
 
-const SUBMIT_DELAY_MS = 700;
-
 /** Campus tour booking form. */
 export default function CampusVisitForm() {
   
@@ -28,7 +26,7 @@ export default function CampusVisitForm() {
   });
   const [visitSubmitting, setVisitSubmitting] = useState(false);
 
-  const handleCampusVisitSubmit = (event: FormEvent) => {
+  const handleCampusVisitSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget as HTMLFormElement);
 
@@ -51,56 +49,60 @@ export default function CampusVisitForm() {
     setCampusVisitForm(submitted);
     setVisitSubmitting(true);
 
-    window.setTimeout(() => {
-      const refId = createReferenceId("visit");
-      const submittedAt = formatSubmittedAt();
+    const submittedAt = formatSubmittedAt();
 
-      const newSubmission: FormSubmissionItem = {
-        id: refId,
-        type: "visit",
-        title: `Campus Tour Appointment (${submitted.visitDate})`,
-        name: submitted.visitorName,
-        phone: submitted.phone,
-        email: submitted.email || undefined,
-        submittedAt,
-        status: "Pending",
-        details: {
-          "Visitor Name": submitted.visitorName,
-          "Preferred Date": submitted.visitDate,
-          "Time Slot": submitted.timeSlot,
-          "Child's Grade": submitted.childGrade,
-          "Guests Count": submitted.visitorsCount,
-          "Interest Areas": submitted.facilities.join(", ") || "General Campus",
-          "Contact Phone": submitted.phone,
-          "Email": submitted.email || "Not provided",
-          "Special Requests": submitted.specialRequests || "None",
-        },
-      };
+    const newSubmission: FormSubmissionItem = {
+      id: createReferenceId("visit"),
+      type: "visit",
+      title: `Campus Tour Appointment (${submitted.visitDate})`,
+      name: submitted.visitorName,
+      phone: submitted.phone,
+      email: submitted.email || undefined,
+      submittedAt,
+      status: "Pending",
+      details: {
+        "Visitor Name": submitted.visitorName,
+        "Preferred Date": submitted.visitDate,
+        "Time Slot": submitted.timeSlot,
+        "Child's Grade": submitted.childGrade,
+        "Guests Count": submitted.visitorsCount,
+        "Interest Areas": submitted.facilities.join(", ") || "General Campus",
+        "Contact Phone": submitted.phone,
+        "Email": submitted.email || "Not provided",
+        "Special Requests": submitted.specialRequests || "None",
+      },
+    };
 
+    let refId: string;
+    try {
+      // The server may extend the reference if it was already taken, so show what it saved.
+      refId = (await submitFormSubmission(newSubmission)).submission.id;
+    } catch {
+      showToast("Campus visit request failed. Please call the school office.");
+      return;
+    } finally {
       setVisitSubmitting(false);
-      setSubmissionReceipt({
-        id: refId,
-        type: "School Campus Tour Appointment Pass",
-        title: `Visit Scheduled on ${submitted.visitDate}`,
-        applicantName: submitted.visitorName,
-        phone: submitted.phone,
-        date: submittedAt,
-        keyDetails: [
-          { label: "Appointment Pass ID", value: refId },
-          { label: "Scheduled Date", value: submitted.visitDate },
-          { label: "Time Window", value: submitted.timeSlot },
-          { label: "Visitors", value: submitted.visitorsCount },
-          {
-            label: "Reception Venue",
-            value: "Visitor Lounge, Administrative Block, GPS Main Campus, Bagodar",
-          },
-        ],
-      });
+    }
 
-      void submitFormSubmission(newSubmission)
-        .then(() => showToast(`Campus visit pass ${refId} created! See you on campus.`))
-        .catch(() => showToast("Campus visit request failed. Please call the school office."));
-    }, SUBMIT_DELAY_MS);
+    setSubmissionReceipt({
+      id: refId,
+      type: "School Campus Tour Appointment Pass",
+      title: `Visit Scheduled on ${submitted.visitDate}`,
+      applicantName: submitted.visitorName,
+      phone: submitted.phone,
+      date: submittedAt,
+      keyDetails: [
+        { label: "Appointment Pass ID", value: refId },
+        { label: "Scheduled Date", value: submitted.visitDate },
+        { label: "Time Window", value: submitted.timeSlot },
+        { label: "Visitors", value: submitted.visitorsCount },
+        {
+          label: "Reception Venue",
+          value: "Visitor Lounge, Administrative Block, GPS Main Campus, Bagodar",
+        },
+      ],
+    });
+    showToast(`Campus visit pass ${refId} created! See you on campus.`);
   };
 
   return (

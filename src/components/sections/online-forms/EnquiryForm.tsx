@@ -7,8 +7,6 @@ import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
 import type { FormSubmissionItem } from "@/types/site";
 
-const SUBMIT_DELAY_MS = 700;
-
 /** General and academic enquiry form. */
 export default function EnquiryForm() {
   
@@ -27,7 +25,7 @@ export default function EnquiryForm() {
   });
   const [enquirySubmitting, setEnquirySubmitting] = useState(false);
 
-  const handleGeneralEnquirySubmit = (event: FormEvent) => {
+  const handleGeneralEnquirySubmit = async (event: FormEvent) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget as HTMLFormElement);
 
@@ -49,52 +47,56 @@ export default function EnquiryForm() {
     setGeneralEnquiryForm(submitted);
     setEnquirySubmitting(true);
 
-    window.setTimeout(() => {
-      const refId = createReferenceId("enquiry");
-      const submittedAt = formatSubmittedAt();
+    const submittedAt = formatSubmittedAt();
 
-      const newSubmission: FormSubmissionItem = {
-        id: refId,
-        type: "enquiry",
-        title: submitted.subject,
-        name: submitted.fullName,
-        phone: submitted.phone,
-        email: submitted.email || undefined,
-        submittedAt,
-        status: "Pending",
-        details: {
-          "Inquirer Name": submitted.fullName,
-          "Subject Topic": submitted.subject,
-          "Grade of Interest": submitted.grade,
-          "Contact Number": submitted.phone,
-          "Email Address": submitted.email || "Not provided",
-          "Message": submitted.message,
-          "Preferred Contact Mode": submitted.contactMode,
-          "Best Time to Connect": submitted.bestTime,
-        },
-      };
+    const newSubmission: FormSubmissionItem = {
+      id: createReferenceId("enquiry"),
+      type: "enquiry",
+      title: submitted.subject,
+      name: submitted.fullName,
+      phone: submitted.phone,
+      email: submitted.email || undefined,
+      submittedAt,
+      status: "Pending",
+      details: {
+        "Inquirer Name": submitted.fullName,
+        "Subject Topic": submitted.subject,
+        "Grade of Interest": submitted.grade,
+        "Contact Number": submitted.phone,
+        "Email Address": submitted.email || "Not provided",
+        "Message": submitted.message,
+        "Preferred Contact Mode": submitted.contactMode,
+        "Best Time to Connect": submitted.bestTime,
+      },
+    };
 
+    let refId: string;
+    try {
+      // The server may extend the reference if it was already taken, so show what it saved.
+      refId = (await submitFormSubmission(newSubmission)).submission.id;
+    } catch {
+      showToast("Enquiry submission failed. Please call the school office.");
+      return;
+    } finally {
       setEnquirySubmitting(false);
-      setSubmissionReceipt({
-        id: refId,
-        type: "General & Academic Enquiry",
-        title: submitted.subject,
-        applicantName: submitted.fullName,
-        phone: submitted.phone,
-        date: submittedAt,
-        keyDetails: [
-          { label: "Enquiry ID", value: refId },
-          { label: "Enquiry Topic", value: submitted.subject },
-          { label: "Preferred Mode", value: submitted.contactMode },
-          { label: "Preferred Time", value: submitted.bestTime },
-          { label: "Expected Response", value: "Within 2 to 4 working hours by GPS helpdesk" },
-        ],
-      });
+    }
 
-      void submitFormSubmission(newSubmission)
-        .then(() => showToast(`Enquiry ${refId} received! Helpdesk will connect with you.`))
-        .catch(() => showToast("Enquiry submission failed. Please call the school office."));
-    }, SUBMIT_DELAY_MS);
+    setSubmissionReceipt({
+      id: refId,
+      type: "General & Academic Enquiry",
+      title: submitted.subject,
+      applicantName: submitted.fullName,
+      phone: submitted.phone,
+      date: submittedAt,
+      keyDetails: [
+        { label: "Enquiry ID", value: refId },
+        { label: "Enquiry Topic", value: submitted.subject },
+        { label: "Preferred Mode", value: submitted.contactMode },
+        { label: "Preferred Time", value: submitted.bestTime },
+        { label: "Expected Response", value: "Within 2 to 4 working hours by GPS helpdesk" },
+      ],
+    });
+    showToast(`Enquiry ${refId} received! Helpdesk will connect with you.`);
   };
 
   return (

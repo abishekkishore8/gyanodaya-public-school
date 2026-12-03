@@ -1,6 +1,11 @@
 import "server-only";
 
-import { ADMISSION_ENQUIRY_SOURCE, ENQUIRY_LABELS, isValidBirthDate } from "@/lib/submissions";
+import {
+  ADMISSION_ENQUIRY_SOURCE,
+  ENQUIRY_LABELS,
+  isValidBirthDate,
+  randomReferenceSuffix,
+} from "@/lib/submissions";
 import type { FormSubmissionItem, FormSubmissionStatus, FormSubmissionType } from "@/types/site";
 
 import { getDb, nowIso } from "./db";
@@ -15,6 +20,9 @@ import { getDb, nowIso } from "./db";
 
 const VALID_TYPES: FormSubmissionType[] = ["admission", "enquiry", "visit", "prospectus"];
 const VALID_STATUSES: FormSubmissionStatus[] = ["Pending", "Reviewed", "Contacted", "Approved"];
+
+/** The requested reference, plus two extended ones if it is taken. */
+const MAX_REFERENCE_ATTEMPTS = 3;
 
 interface SubmissionRow {
   reference: string;
@@ -104,12 +112,26 @@ export async function createSubmission(input: unknown): Promise<FormSubmissionIt
     details: JSON.stringify(details),
   };
 
+  // The browser picks the reference, so it may already be taken. Extending it keeps
+  // the enquiry, and the number the parent was shown still finds it in a search.
+  const requested = row.reference;
+  for (let attempt = 0; attempt < MAX_REFERENCE_ATTEMPTS; attempt += 1) {
+    if (await insertSubmission(row)) return toPublicSubmission(row);
+    row.reference = `${requested}-${randomReferenceSuffix()}`;
+  }
+
+  throw new Error("Could not record your enquiry. Please try again.");
+}
+
+/** Stores a row. False, with nothing written, when its reference is already in use. */
+async function insertSubmission(row: SubmissionRow): Promise<boolean> {
   const db = await getDb();
-  await db
+  const result = await db
     .prepare(
       `INSERT INTO form_submissions
          (reference, type, title, name, phone, email, submitted_at, status, details)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (reference) DO NOTHING`,
     )
     .bind(
       row.reference,
@@ -124,7 +146,7 @@ export async function createSubmission(input: unknown): Promise<FormSubmissionIt
     )
     .run();
 
-  return toPublicSubmission(row);
+  return (result.meta.changes ?? 0) > 0;
 }
 
 /** All submissions, newest first. Admin only. */

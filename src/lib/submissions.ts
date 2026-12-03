@@ -38,9 +38,21 @@ export function isValidBirthDate(value: string): boolean {
   return value >= "1900-01-01" && value <= todayInIndia();
 }
 
-/** Generates a human-friendly reference number, e.g. `GPS-ADM-8492`. */
+/** No 0/O or 1/I, so a reference can be read out over the phone. 32 characters, so a byte maps evenly. */
+const REFERENCE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+/** Six random characters: about a billion combinations. */
+export function randomReferenceSuffix(): string {
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(6)),
+    (byte) => REFERENCE_ALPHABET[byte % REFERENCE_ALPHABET.length],
+  ).join("");
+}
+
+/** Generates a reference number from today's date and a random part, e.g. `GPS-ADM-261203-7K4PQ2`. */
 export function createReferenceId(kind: keyof typeof REFERENCE_PREFIXES): string {
-  return `${REFERENCE_PREFIXES[kind]}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const day = todayInIndia().slice(2).replaceAll("-", "");
+  return `${REFERENCE_PREFIXES[kind]}-${day}-${randomReferenceSuffix()}`;
 }
 
 /** Formats "now" the way submissions are displayed in the admin dashboard. */

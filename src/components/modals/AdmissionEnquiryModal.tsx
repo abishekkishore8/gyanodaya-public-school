@@ -77,10 +77,8 @@ export default function AdmissionEnquiryModal() {
     setEnquiryForm(submitted);
     setSubmitting(true);
 
-    const refId = createReferenceId("admissionEnquiry");
-
     const newSubmission: FormSubmissionItem = {
-      id: refId,
+      id: createReferenceId("admissionEnquiry"),
       type: "admission",
       title: `Admission Enquiry (${submitted.grade})`,
       name: submitted.studentName,
@@ -102,8 +100,10 @@ export default function AdmissionEnquiryModal() {
       },
     };
 
+    let refId: string;
     try {
-      await submitFormSubmission(newSubmission);
+      // The server may extend the reference if it was already taken, so show what it saved.
+      refId = (await submitFormSubmission(newSubmission)).submission.id;
     } catch {
       // The form stays open with everything still filled in, so it can be sent again.
       showToast("⚠️ Your enquiry could not be saved. Please try again or call the school office.");

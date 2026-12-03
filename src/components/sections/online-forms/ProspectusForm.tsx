@@ -7,8 +7,6 @@ import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField } from "@/lib/submissions";
 import type { FormSubmissionItem } from "@/types/site";
 
-const SUBMIT_DELAY_MS = 600;
-
 /** Prospectus and fee-chart request form. */
 export default function ProspectusForm() {
   
@@ -23,7 +21,7 @@ export default function ProspectusForm() {
   });
   const [prospectusSubmitting, setProspectusSubmitting] = useState(false);
 
-  const handleProspectusSubmit = (event: FormEvent) => {
+  const handleProspectusSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget as HTMLFormElement);
 
@@ -43,33 +41,34 @@ export default function ProspectusForm() {
     setProspectusForm(submitted);
     setProspectusSubmitting(true);
 
-    window.setTimeout(() => {
-      const refId = createReferenceId("prospectus");
+    const newSubmission: FormSubmissionItem = {
+      id: createReferenceId("prospectus"),
+      type: "prospectus",
+      title: `Prospectus & Fee Chart Request (${submitted.grade})`,
+      name: submitted.parentName,
+      phone: submitted.phone,
+      email: submitted.email || undefined,
+      submittedAt: formatSubmittedAt(),
+      status: "Approved",
+      details: {
+        "Parent Name": submitted.parentName,
+        "Phone / WhatsApp": submitted.phone,
+        "Email": submitted.email || "Not provided",
+        "Target Wing / Class": submitted.grade,
+      },
+    };
 
-      const newSubmission: FormSubmissionItem = {
-        id: refId,
-        type: "prospectus",
-        title: `Prospectus & Fee Chart Request (${submitted.grade})`,
-        name: submitted.parentName,
-        phone: submitted.phone,
-        email: submitted.email || undefined,
-        submittedAt: formatSubmittedAt(),
-        status: "Approved",
-        details: {
-          "Parent Name": submitted.parentName,
-          "Phone / WhatsApp": submitted.phone,
-          "Email": submitted.email || "Not provided",
-          "Target Wing / Class": submitted.grade,
-        },
-      };
-
+    try {
+      await submitFormSubmission(newSubmission);
+    } catch {
+      showToast("Prospectus request failed. Please call the school office.");
+      return;
+    } finally {
       setProspectusSubmitting(false);
+    }
 
-      void submitFormSubmission(newSubmission)
-        .then(() => showToast("Prospectus details recorded! Opening admission details..."))
-        .catch(() => showToast("Prospectus request failed. Please call the school office."));
-      setAdmissionModalOpen(true);
-    }, SUBMIT_DELAY_MS);
+    showToast("Prospectus details recorded! Opening admission details...");
+    setAdmissionModalOpen(true);
   };
 
   return (

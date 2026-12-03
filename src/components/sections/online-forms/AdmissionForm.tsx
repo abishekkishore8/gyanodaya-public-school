@@ -8,8 +8,6 @@ import { submitFormSubmission } from "@/lib/api";
 import { createReferenceId, formatSubmittedAt, readField, streamSuffixFor } from "@/lib/submissions";
 import type { FormSubmissionItem } from "@/types/site";
 
-const SUBMIT_DELAY_MS = 800;
-
 /** Full online admission application. */
 export default function AdmissionForm() {
   const { academicSession } = useSiteContent();
@@ -45,7 +43,7 @@ export default function AdmissionForm() {
     setAdmissionForm((prev) => ({ ...prev, session: academicSession }));
   }, [academicSession]);
 
-  const handleOnlineAdmissionSubmit = (event: FormEvent) => {
+  const handleOnlineAdmissionSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget as HTMLFormElement);
 
@@ -77,61 +75,65 @@ export default function AdmissionForm() {
     setAdmissionForm(submitted);
     setAdmissionSubmitting(true);
 
-    window.setTimeout(() => {
-      const refId = createReferenceId("admission");
-      const streamSuffix = streamSuffixFor(submitted.grade, submitted.stream);
-      const submittedAt = formatSubmittedAt();
+    const streamSuffix = streamSuffixFor(submitted.grade, submitted.stream);
+    const submittedAt = formatSubmittedAt();
 
-      const newSubmission: FormSubmissionItem = {
-        id: refId,
-        type: "admission",
-        title: `${submitted.grade}${streamSuffix} Admission Application`,
-        name: submitted.studentName,
-        phone: submitted.phone,
-        email: submitted.email || undefined,
-        submittedAt,
-        status: "Pending",
-        details: {
-          "Student Name": submitted.studentName,
-          "Applying For": `${submitted.grade}${streamSuffix}`,
-          "Gender": submitted.gender,
-          "Date of Birth": submitted.dob || "Not specified",
-          "Session": submitted.session,
-          "Father/Guardian": `${submitted.fatherName} (${submitted.fatherOccupation || "Not specified"})`,
-          "Mother Name": submitted.motherName || "Not specified",
-          "Phone / WhatsApp": submitted.phone,
-          "Email": submitted.email || "Not specified",
-          "Residential Address": `${submitted.address}, ${submitted.city}`,
-          "Previous School": submitted.prevSchool
-            ? `${submitted.prevSchool} (Marks: ${submitted.prevPercentage || "N/A"})`
-            : "New Admission / Pre-Primary",
-          "School Bus Transport": submitted.needTransport,
-          "Hostel Facility": submitted.needHostel,
-          "Remarks / Talents": submitted.remarks.trim() || "None",
-        },
-      };
+    const newSubmission: FormSubmissionItem = {
+      id: createReferenceId("admission"),
+      type: "admission",
+      title: `${submitted.grade}${streamSuffix} Admission Application`,
+      name: submitted.studentName,
+      phone: submitted.phone,
+      email: submitted.email || undefined,
+      submittedAt,
+      status: "Pending",
+      details: {
+        "Student Name": submitted.studentName,
+        "Applying For": `${submitted.grade}${streamSuffix}`,
+        "Gender": submitted.gender,
+        "Date of Birth": submitted.dob || "Not specified",
+        "Session": submitted.session,
+        "Father/Guardian": `${submitted.fatherName} (${submitted.fatherOccupation || "Not specified"})`,
+        "Mother Name": submitted.motherName || "Not specified",
+        "Phone / WhatsApp": submitted.phone,
+        "Email": submitted.email || "Not specified",
+        "Residential Address": `${submitted.address}, ${submitted.city}`,
+        "Previous School": submitted.prevSchool
+          ? `${submitted.prevSchool} (Marks: ${submitted.prevPercentage || "N/A"})`
+          : "New Admission / Pre-Primary",
+        "School Bus Transport": submitted.needTransport,
+        "Hostel Facility": submitted.needHostel,
+        "Remarks / Talents": submitted.remarks.trim() || "None",
+      },
+    };
 
+    let refId: string;
+    try {
+      // The server may extend the reference if it was already taken, so show what it saved.
+      refId = (await submitFormSubmission(newSubmission)).submission.id;
+    } catch {
+      showToast("Admission submission failed. Please call the school office.");
+      return;
+    } finally {
       setAdmissionSubmitting(false);
-      setSubmissionReceipt({
-        id: refId,
-        type: "Online Admission Application",
-        title: `Application for ${submitted.grade}${streamSuffix}`,
-        applicantName: submitted.studentName,
-        phone: submitted.phone,
-        date: submittedAt,
-        keyDetails: [
-          { label: "Reference Number", value: refId },
-          { label: "Target Class / Stream", value: `${submitted.grade}${streamSuffix}` },
-          { label: "Parent / Contact", value: `${submitted.fatherName} (${submitted.phone})` },
-          { label: "School Transport", value: submitted.needTransport },
-          { label: "Next Step", value: "Counselor callback & campus document verification within 24h" },
-        ],
-      });
+    }
 
-      void submitFormSubmission(newSubmission)
-        .then(() => showToast(`Admission application ${refId} submitted successfully!`))
-        .catch(() => showToast("Admission submission failed. Please call the school office."));
-    }, SUBMIT_DELAY_MS);
+    setSubmissionReceipt({
+      id: refId,
+      type: "Online Admission Application",
+      title: `Application for ${submitted.grade}${streamSuffix}`,
+      applicantName: submitted.studentName,
+      phone: submitted.phone,
+      date: submittedAt,
+      keyDetails: [
+        { label: "Reference Number", value: refId },
+        { label: "Target Class / Stream", value: `${submitted.grade}${streamSuffix}` },
+        { label: "Parent / Contact", value: `${submitted.fatherName} (${submitted.phone})` },
+        { label: "School Transport", value: submitted.needTransport },
+        { label: "Next Step", value: "Counselor callback & campus document verification within 24h" },
+      ],
+    });
+    showToast(`Admission application ${refId} submitted successfully!`);
   };
 
   return (
